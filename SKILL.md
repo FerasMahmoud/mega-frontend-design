@@ -1366,3 +1366,19 @@ features.check("raqm")   # True on Firas's VM (verified 29 Dec 2026)
 - Generator script + `data.example.json` + README spec + logo assets saved
   together; daily run = new data only. Pixel-compare reuse test after edits.
 - Deterministic output: same data → same pixels. Log dimensions + warnings.
+
+- Background rule (Firas, 29 Dec 2026): pure white background #ffffff, never cream/beige #fff9e8, in dashboard/report images.
+- Full-visual rule (Firas, 29 Dec 2026): for news/topic images, full-bleed photographic visual about the topics edge-to-edge, no white/blue infographic cards; headlines overlaid on photo panels. Adopt for all such images.
+
+## UI Motion Libraries (added 29 Dec 2026, from @maxinspo post)
+Use these open-source libraries instead of vague "make it premium" prompts; pick best fits per project and fine-tune easing:
+1. affectUI — 300+ tasteful React components — https://github.com/flohoeller/affectui
+2. NumberFlow — rolling number animations, aligned symbols — https://github.com/barvian/number-flow
+3. Magic UI — micro-interactions, copy buttons, progress — https://github.com/magicuidesign/magicui
+4. Liquid Glass React — Apple-style liquid glass — https://github.com/rdev/liquid-glass-react
+5. dnd kit — drag & drop with natural settling — https://github.com/clauderic/dnd-kit
+6. Bézier Easing — custom easing control — https://github.com/gre/bezier-easing
+7. Motion — springs & layout transitions — https://github.com/motiondivision/motion
+8. React Bits — text & animated backgrounds — https://github.com/DavidHDev/react-bits
+9. Animate UI — toggles & buttons with loading states — https://github.com/imskyleen/animate-ui
+Priority for Firas dashboards: NumberFlow + Motion first, keep light/fast budgets.
