@@ -1270,3 +1270,99 @@ el.addEventListener('transitionend', () => el.style.willChange = 'auto', { once:
 4. **Font + Color** — Why these specifically.
 5. **Code** — Complete. Copy-paste ready. Nothing left as exercise.
 6. **Obsessive Notes** — 2-3 specific details that make this not generic.
+
+---
+
+## DASHBOARD / REPORT IMAGES (added 29 Dec 2026, researched)
+
+For programmatic dashboard/report images (daily health, subscriptions, news
+cards) — a saved template + data JSON, never a redesign per day. Firas's rule:
+visual-first, big numbers, minimal Arabic, real logos, white background,
+shapes not paragraphs, and **text must never overlap**.
+
+### Renderer choice
+- **Pillow (default here):** deterministic, no browser, full pixel control,
+  supersample ×2–×3 then keep the large PNG. Best when layout is fixed cards.
+- **HTML + Playwright screenshot:** best when layout must flow/wrap like a web
+  page. Set `dir=rtl lang=ar` in the document (locale alone is not RTL),
+  `deviceScaleFactor=2`, and wait for `document.fonts.ready` +
+  `document.fonts.load()` for each weight before capture, or fallback fonts
+  silently render. Verify Arabic joining in the actual screenshot.
+- **Satori / next-og (JSX→SVG→Sharp PNG):** good for OG/social cards, but
+  Arabic is a known trap: measurement without proper shaping leaves uneven
+  word gaps, many Arabic fonts crash its substitution tables (IBM Plex Sans
+  Arabic is a documented pass; Noto Naskh/Sans Arabic fail), register ONE
+  font per image chosen by language, and RTL word order/line-breaking may
+  need manual per-line reversal + `nowrap`. Do not pick Satori for Arabic
+  dashboards without a corpus test of every real string.
+- **SVG→PNG (resvg/cairosvg):** only with a HarfBuzz-backed text stack;
+  otherwise Arabic disconnects. Prefer converting text to paths only as a
+  last resort (loses editability/searchability).
+
+### Arabic shaping — the one check that decides everything
+```python
+from PIL import features
+features.check("raqm")   # True on Firas's VM (verified 29 Dec 2026)
+```
+- **Raqm True → do NOT reshape.** Pass logical-order Arabic to Pillow with
+  `direction="rtl", language="ar"`; HarfBuzz/FriBiDi shape and reorder.
+  Adding `arabic_reshaper` + `python-bidi` on top double-reverses words and
+  breaks joining — the classic recipe is wrong on modern stacks.
+- **Raqm False → reshape+bidi is required** (`get_display(reshape(text))`,
+  `base_dir="R"`), wrap lines yourself BEFORE shaping each line (visual-order
+  text re-wraps backwards), and accept digits/Latin runs may still fail.
+- Never store pre-shaped/presentation-form text in data files; shaping happens
+  exactly once, at draw time.
+- Test with the real corpus (longest labels, mixed Arabic+digits+Latin), not
+  one sample string. Check the font actually has the glyphs used (٪، ٬، ٫,
+  ﷼) — missing glyphs render as boxes or vanish; substitute deliberately.
+- Numbers: keep standalone numerals in a tabular-figure font/weight so columns
+  align; use Arabic separators (٬ ٫) inside Arabic sentences consistently.
+
+### No-overlap engineering (measure, don't eyeball)
+1. **Measure before drawing:** `draw.textbbox((0,0), s, font, direction="rtl",
+   language="ar")` — shaped width, not character count.
+2. **Fit-to-box:** every label/value gets a max width; shrink font size in
+   steps until it fits (floor ~70% of design size), then truncate with … —
+   never let it spill into the neighbouring card.
+3. **Overlap guard:** register every drawn text bbox; after layout, assert no
+   pair intersects (allow-list intentional layering like ring centre labels).
+   Print/fail loudly in the generator, not silently in the image.
+4. **Fixed slots, variable data:** design for worst case (5-digit steps,
+   10,272.97, long Arabic names) with reserved slots; data changes, geometry
+   doesn't. Multi-item cells show one summed total.
+5. **Safety margins:** ≥16px logical padding inside cards, ≥8px between text
+   baselines and chart marks; bar value labels sit above bars with headroom
+   reserved in the scale (max × 1.12), never clipped by the card top.
+6. **Visual QA is mandatory:** render, view the PNG (full + zoomed crops of
+   dense areas), check joining/word order/overlap/clipping. Text extraction
+   cannot catch RTL defects.
+
+### Icons & shapes (not AI-looking)
+- One icon system only: 24×24 grid, 2-unit stroke, round caps/joins, ≥1px
+  padding, ≥2px between elements, same optical volume (Lucide spec). Never
+  mix filled, duotone and outline sets; never hand-draw clipart blobs.
+- Prefer real Lucide SVG paths; if drawing in Pillow, replicate the path
+  geometry as true strokes with round caps — splines only where the source
+  path curves.
+- Brand/service marks: real official logos in uniform rounded tiles; where
+  no logo exists, one simple drawn glyph (house) in the same tile system.
+  Never text-initial chips when a real logo exists.
+- Colour discipline: one brand blue + one accent + one semantic red (heart/
+  danger) max. Colour encodes meaning, never decoration.
+
+### Data-viz honesty (Tufte/Few, condensed)
+- Maximise data-ink: no chartjunk, 3D, gradients, shadows on bars, decorative
+  gridlines or redundant legends — direct-label instead.
+- Bars start at zero; length/area proportional to value (lie factor ≈ 1);
+  one axis, no dual axes; part-to-whole = stacked bar with gaps, few segments.
+- Progress = thin track + fill from the RTL start (right) + goal ticks;
+  ring = thin stroke, round cap, % in centre.
+- Hierarchy: one hero number, then metric grid, then trend/week, one smart
+  line max. If everything shouts, nothing reads.
+- Small multiples / repeated identical cards beat one crowded chart.
+
+### Template discipline
+- Generator script + `data.example.json` + README spec + logo assets saved
+  together; daily run = new data only. Pixel-compare reuse test after edits.
+- Deterministic output: same data → same pixels. Log dimensions + warnings.
